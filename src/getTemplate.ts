@@ -5,7 +5,11 @@ export const getTemplate = ({
   lang,
   theme,
   sitekey,
-}: Pick<WidgetOptions, 'mode' | 'theme' | 'lang' | 'sitekey'>) => {
+  secret,
+}: Pick<WidgetOptions, 'mode' | 'theme' | 'lang' | 'sitekey'> & {
+  /** Sent with every message, so that the app takes messages only from this page's script. */
+  secret: string;
+}) => {
   // Serialise as JSON (drops undefined fields) and escape `<` so a value
   // containing `</script>` cannot terminate the inline script tag.
   const options = JSON.stringify({ sitekey, mode, theme, lang }).replace(
@@ -34,62 +38,82 @@ export const getTemplate = ({
         <body style="background-color: transparent;">
           <div class="content captchafox"></div>
           <script>
-            function onVerify(token) {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'VERIFY',
-                token: token
-              }));
-            }
+            (function () {
+              // Kept out of the global scope; frames inside the page cannot read this script.
+              var secret = ${JSON.stringify(secret)};
 
-            function onError(error) {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'ERROR',
-                error: error.message || 'CaptchaFox execution failed'
-              }));
-            }
-
-            function onFail() {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'FAIL',
-              }));
-            }
-
-            function onClose() {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'CLOSE',
-              }));
-            }
-
-            function onExpire() {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'EXPIRE',
-              }));
-            }
-
-            function onChallengeOpen() {
-              window.ReactNativeWebView.postMessage(JSON.stringify({
-                type: 'OPEN',
-              }));
-            }
-
-            async function onLoad() {
-              try {
-                await window.captchafox.render('.captchafox', {
-                  ...${options},
-                  onFail,
-                  onClose,
-                  onExpire,
-                  onError,
-                  onVerify,
-                  onChallengeOpen,
-                });
-                window.ReactNativeWebView.postMessage(JSON.stringify({
-                  type: 'LOAD',
-                }));
-              } catch(e) {
-                onError(e)
+              function post(message) {
+                message.secret = secret;
+                window.ReactNativeWebView.postMessage(JSON.stringify(message));
               }
-            }
+
+              function postError(error) {
+                var message = typeof error === 'string' ? error : error && error.message;
+                post({
+                  type: 'ERROR',
+                  error: message || 'CaptchaFox execution failed'
+                });
+              }
+
+              function postNotReady() {
+                post({ type: 'ERROR', error: 'CaptchaFox not ready' });
+              }
+
+              function onVerify(token) {
+                post({ type: 'VERIFY', token: token });
+              }
+
+              function onFail() {
+                post({ type: 'FAIL' });
+              }
+
+              function onClose() {
+                post({ type: 'CLOSE' });
+              }
+
+              function onExpire() {
+                post({ type: 'EXPIRE' });
+              }
+
+              function onChallengeOpen() {
+                post({ type: 'OPEN' });
+              }
+
+              window.onLoad = async function () {
+                try {
+                  await window.captchafox.render('.captchafox', {
+                    ...${options},
+                    onFail,
+                    onClose,
+                    onExpire,
+                    onError: postError,
+                    onVerify,
+                    onChallengeOpen,
+                  });
+                  post({ type: 'LOAD' });
+                } catch (e) {
+                  postError(e);
+                }
+              };
+
+              window.captchafoxExecute = function () {
+                if (!window.captchafox) {
+                  postNotReady();
+                  return;
+                }
+
+                window.captchafox.execute().catch(postError);
+              };
+
+              window.captchafoxReset = function () {
+                if (!window.captchafox) {
+                  postNotReady();
+                  return;
+                }
+
+                window.captchafox.reset();
+              };
+            })();
           </script>
         </body>
       </html>

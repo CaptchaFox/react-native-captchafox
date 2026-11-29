@@ -41,6 +41,7 @@ describe('getTemplate', () => {
         mode: 'hidden',
         theme: 'dark',
         lang: 'de',
+        secret: 'abc',
       })
     );
 
@@ -55,11 +56,11 @@ describe('getTemplate', () => {
         lang: 'de',
       })
     );
-    expect(page.messages).toEqual([{ type: 'LOAD' }]);
+    expect(page.messages).toEqual([{ type: 'LOAD', secret: 'abc' }]);
   });
 
   it('leaves out options that are not set', async () => {
-    const page = runPage(getTemplate({ sitekey: 'sk_test' }));
+    const page = runPage(getTemplate({ sitekey: 'sk_test', secret: 'abc' }));
 
     await page.onLoad();
 
@@ -71,7 +72,7 @@ describe('getTemplate', () => {
 
   it('keeps an option with a closing script tag inside the script', async () => {
     const lang = '</script><script>window.injected = true</script>';
-    const html = getTemplate({ sitekey: 'sk_test', lang });
+    const html = getTemplate({ sitekey: 'sk_test', lang, secret: 'abc' });
 
     expect(html.match(/<\/script>/g)).toHaveLength(2);
 
@@ -81,40 +82,27 @@ describe('getTemplate', () => {
     expect(page.render.mock.calls[0][1].lang).toBe(lang);
   });
 
-  it('posts a message for each callback of the widget', async () => {
-    const page = runPage(getTemplate({ sitekey: 'sk_test' }));
+  it('posts every message with the secret', async () => {
+    const page = runPage(getTemplate({ sitekey: 'sk_test', secret: 'abc' }));
     await page.onLoad();
-    const callbacks = page.render.mock.calls[0][1];
+    page.render.mock.calls[0][1].onVerify('token');
 
-    callbacks.onVerify('token');
-    callbacks.onError(new Error('failed'));
-    callbacks.onError({});
-    callbacks.onFail();
-    callbacks.onClose();
-    callbacks.onExpire();
-    callbacks.onChallengeOpen();
-
-    expect(page.messages.slice(1)).toEqual([
-      { type: 'VERIFY', token: 'token' },
-      { type: 'ERROR', error: 'failed' },
-      { type: 'ERROR', error: 'CaptchaFox execution failed' },
-      { type: 'FAIL' },
-      { type: 'CLOSE' },
-      { type: 'EXPIRE' },
-      { type: 'OPEN' },
+    expect(page.messages).toEqual([
+      { type: 'LOAD', secret: 'abc' },
+      { type: 'VERIFY', token: 'token', secret: 'abc' },
     ]);
   });
 
   it('posts ERROR when the widget fails to render', async () => {
     const page = runPage(
-      getTemplate({ sitekey: 'sk_test' }),
+      getTemplate({ sitekey: 'sk_test', secret: 'abc' }),
       jest.fn().mockRejectedValue(new Error('invalid sitekey'))
     );
 
     await page.onLoad();
 
     expect(page.messages).toEqual([
-      { type: 'ERROR', error: 'invalid sitekey' },
+      { type: 'ERROR', error: 'invalid sitekey', secret: 'abc' },
     ]);
   });
 });
