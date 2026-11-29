@@ -39,6 +39,7 @@
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "clean": "del-cli lib",
     "prepare": "bob build",
+    "prepack": "bob build",
     "changeset": "changeset",
     "release": "changeset publish"
   },
@@ -66,7 +67,7 @@
     "@captchafox/types": "^1.4.0"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.1.0",
     "@commitlint/config-conventional": "^19.6.0",
     "@eslint/compat": "^1.2.7",
     "@eslint/eslintrc": "^3.3.0",
@@ -102,7 +103,7 @@
     "./",
     "example"
   ],
-  "packageManager": "yarn@3.6.1",
+  "packageManager": "yarn@4.19.0",
   "jest": {
     "preset": "@react-native/jest-preset",
     "modulePathIgnorePatterns": [
