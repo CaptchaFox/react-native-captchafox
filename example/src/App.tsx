@@ -21,7 +21,7 @@ export default function App() {
           ref={confirmRef}
           baseUrl="https://example.com"
           mode="hidden"
-          siteKey="sk_Z6ZeYRzFztPkGpay55gfH7pwnM2iG"
+          siteKey="sk_11111111000000001111111100000000"
           onVerify={(captchaToken: string) => {
             console.log('Verified:', captchaToken);
             setToken(captchaToken);
