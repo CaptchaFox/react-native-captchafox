@@ -76,6 +76,7 @@
     "@react-native/jest-preset": "0.88.1",
     "@types/jest": "^29.5.5",
     "@types/react": "^19.0.12",
+    "@types/react-test-renderer": "^19.3.1",
     "commitlint": "^19.6.1",
     "del-cli": "^5.1.0",
     "eslint": "^9.22.0",
@@ -88,6 +89,7 @@
     "react-native-builder-bob": "^0.44.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-webview": "14.0.1",
+    "react-test-renderer": "19.3.0",
     "typescript": "^5.2.2"
   },
   "peerDependencies": {
