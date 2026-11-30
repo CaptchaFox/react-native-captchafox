@@ -1,5 +1,11 @@
 # @captchafox/react-native
 
+## 1.1.2
+
+### Patch Changes
+
+- 079c3c5: fix: the web view stays on the widget's page and takes a token only from that page's own script; a tapped link opens in the system browser, and the page loads no insecure content
+
 ## 1.1.1
 
 ### Patch Changes
